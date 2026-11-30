@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased](,https://github.com/Adyen/adyen-php-plugin-core/compare/main...dev)
 
+## [1.2.10 - 1.2.11](https://github.com/Adyen/adyen-php-plugin-core/compare/1.2.10...1.2.11) - 2026-11-30
+- Create orders from the AUTHORISATION webhook through OrderService for app-confirmed and async payment methods
+
 ## [1.2.9 - 1.2.10](https://github.com/Adyen/adyen-php-plugin-core/compare/1.2.9...1.2.10) - 2026-10-16
 - Remove Amazon Pay payment method
 
