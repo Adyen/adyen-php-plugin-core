@@ -23,7 +23,7 @@ class ErrorHandlingAspect implements Aspect
     public function applyOn(callable $callee, array $params = [])
     {
         try {
-            $response = call_user_func_array($callee, $params);
+            $response = $callee(...$params);
         } catch (BaseTranslatableException $e) {
             Logger::logError(
                 $e->getMessage(),

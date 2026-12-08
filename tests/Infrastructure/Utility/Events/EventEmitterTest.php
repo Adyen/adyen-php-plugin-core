@@ -3,6 +3,7 @@
 namespace Adyen\Core\Tests\Infrastructure\Utility\Events;
 
 use Adyen\Core\Infrastructure\Utility\Events\Event;
+use Adyen\Core\Tests\Infrastructure\Common\CallStack;
 use Adyen\Core\Tests\Infrastructure\Common\TestComponents\Utility\Events\TestBarEvent;
 use Adyen\Core\Tests\Infrastructure\Common\TestComponents\Utility\Events\TestEventEmitter;
 use Adyen\Core\Tests\Infrastructure\Common\TestComponents\Utility\Events\TestFooEvent;
@@ -87,5 +88,21 @@ class EventEmitterTest extends TestCase
         $emitter->fire(new TestFooEvent());
 
         $this->fail('It should be possible to throw exception from event handler code.');
+    }
+
+    public function testHandlerIsNotInvokedThroughInternalFunction()
+    {
+        $emitter = new TestEventEmitter();
+        $framesWithoutFile = null;
+        $emitter->when(
+            TestFooEvent::CLASS_NAME,
+            function () use (&$framesWithoutFile) {
+                $framesWithoutFile = CallStack::framesWithoutFileUntil('testHandlerIsNotInvokedThroughInternalFunction');
+            }
+        );
+
+        $emitter->fire(new TestFooEvent());
+
+        $this->assertEquals([], $framesWithoutFile);
     }
 }

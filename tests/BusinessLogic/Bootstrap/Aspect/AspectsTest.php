@@ -2,6 +2,8 @@
 
 namespace Adyen\Core\Tests\BusinessLogic\Bootstrap\Aspect;
 
+use Adyen\Core\BusinessLogic\AdminAPI\Aspects\ErrorHandlingAspect;
+use Adyen\Core\BusinessLogic\AdminAPI\Aspects\StoreContextAspect;
 use Adyen\Core\BusinessLogic\Bootstrap\Aspect\Aspects;
 use Adyen\Core\Infrastructure\Exceptions\ServiceNotRegisteredException;
 use Adyen\Core\Tests\Infrastructure\Common\TestComponents\TaskExecution\FooTask;
@@ -79,5 +81,29 @@ class AspectsTest extends TestCase
         self::assertTrue($aspect2->isCalled());
         self::assertTrue($aspect3->isCalled());
         self::assertEquals(1, $subject->getMethodCallCount('execute'));
+    }
+
+    public function testServiceMethodIsNotInvokedThroughInternalFunction(): void
+    {
+        TestServiceRegister::registerService(CallStackSubject::class, static function () {
+            return new CallStackSubject();
+        });
+
+        $framesWithoutFile = Aspects::run(new ErrorHandlingAspect())
+            ->andRun(new StoreContextAspect('1'))
+            ->beforeEachMethodOfService(CallStackSubject::class)
+            ->collectFramesWithoutFile('testServiceMethodIsNotInvokedThroughInternalFunction');
+
+        self::assertEquals([], $framesWithoutFile);
+    }
+
+    public function testInstanceMethodIsNotInvokedThroughInternalFunction(): void
+    {
+        $framesWithoutFile = Aspects::run(new ErrorHandlingAspect())
+            ->andRun(new StoreContextAspect('1'))
+            ->beforeEachMethodOfInstance(new CallStackSubject())
+            ->collectFramesWithoutFile('testInstanceMethodIsNotInvokedThroughInternalFunction');
+
+        self::assertEquals([], $framesWithoutFile);
     }
 }

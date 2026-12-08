@@ -121,6 +121,6 @@ class ServiceRegister
             throw new ServiceNotRegisteredException($type);
         }
 
-        return call_user_func($this->services[$type]);
+        return ($this->services[$type])();
     }
 }

@@ -3,7 +3,9 @@
 namespace Adyen\Core\Tests\Infrastructure;
 
 use Adyen\Core\Infrastructure\Exceptions\ServiceNotRegisteredException;
+use Adyen\Core\BusinessLogic\Bootstrap\SingleInstance;
 use Adyen\Core\Infrastructure\ServiceRegister;
+use Adyen\Core\Tests\Infrastructure\Common\CallStack;
 use Adyen\Core\Tests\Infrastructure\Common\TestComponents\TestService;
 use Adyen\Core\Tests\Infrastructure\Common\TestServiceRegister;
 use PHPUnit\Framework\TestCase;
@@ -90,5 +92,24 @@ class ServiceRegisterTest extends TestCase
                 TestService::CLASS_NAME => 'Some non callable string',
             )
         );
+    }
+
+    public function testServiceFactoryIsNotInvokedThroughInternalFunction()
+    {
+        $framesWithoutFile = null;
+        ServiceRegister::registerService(
+            'call stack service',
+            new SingleInstance(function () use (&$framesWithoutFile) {
+                $framesWithoutFile = CallStack::framesWithoutFileUntil(
+                    'testServiceFactoryIsNotInvokedThroughInternalFunction'
+                );
+
+                return new TestService('first');
+            })
+        );
+
+        ServiceRegister::getService('call stack service');
+
+        $this->assertEquals([], $framesWithoutFile);
     }
 }

@@ -32,7 +32,7 @@ class SingleInstance
     public function __invoke()
     {
         if (!$this->instance) {
-            $this->instance = call_user_func($this->delegate);
+            $this->instance = ($this->delegate)();
         }
 
         return $this->instance;

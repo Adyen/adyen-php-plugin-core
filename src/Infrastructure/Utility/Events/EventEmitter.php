@@ -39,7 +39,7 @@ abstract class EventEmitter
         $eventClass = get_class($event);
         if (!empty($this->handlers[$eventClass])) {
             foreach ($this->handlers[$eventClass] as $handler) {
-                call_user_func($handler, $event);
+                $handler($event);
             }
         }
     }
