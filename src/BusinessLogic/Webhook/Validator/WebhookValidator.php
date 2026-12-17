@@ -77,6 +77,11 @@ class WebhookValidator
             );
         }
 
+        $submittedSignature = $notificationRequestItem['additionalData']['hmacSignature'] ?? null;
+        if (!is_string($submittedSignature) || $submittedSignature === '') {
+            throw new InvalidWebhookException('Webhook validation failed. Invalid hmac signature.');
+        }
+
         if (!$notificationReceiver->validateHmac($notificationRequestItem, $webhookConfig->getHmac())
         ) {
             throw new InvalidWebhookException('Webhook validation failed. Invalid hmac signature.');
