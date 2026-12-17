@@ -101,6 +101,29 @@ class UpdatePaymentDetailsApiTest extends BaseTestCase
     }
 
     /**
+     * @return void
+     *
+     * @throws Exception
+     */
+    public function testUpdatePaymentDetailsReturnsMerchantReference(): void
+    {
+        // Arrange
+        $expectedResult = new UpdatePaymentDetailsResult(
+            ResultCode::authorised(),
+            'TEST-PSP-REFERENCE-001',
+            '',
+            'TEST-MERCHANT-REFERENCE-001'
+        );
+        $this->paymentsProxy->setMockResult($expectedResult);
+
+        // Act
+        $response = CheckoutAPI::get()->paymentRequest('store1')->updatePaymentDetails([]);
+
+        // Assert
+        self::assertEquals('TEST-MERCHANT-REFERENCE-001', $response->getMerchantReference());
+    }
+
+    /**
      * @dataProvider unsuccessfulResultCodesProvider
      *
      * @return void

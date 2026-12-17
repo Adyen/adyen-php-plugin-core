@@ -30,9 +30,10 @@ class CurlHttpClient extends HttpClient
      */
     const SWITCH_PROTOCOL = 'SWITCH_PROTOCOL';
     /**
-     * Indicates whether to use SSL verification.
+     * Indicates whether to use SSL verification. Synchronous requests (all Adyen API calls) always verify the
+     * certificate and host; see setCurlSessionOptionsForAsynchronousRequest for the async self-call exception.
      */
-    const SSL_STRICT_MODE = false;
+    const SSL_STRICT_MODE = true;
     /**
      * cURL options for the request.
      *
@@ -229,7 +230,12 @@ class CurlHttpClient extends HttpClient
 
         $this->curlOptions[CURLOPT_IPRESOLVE] = CURL_IPRESOLVE_V4;
         $this->curlOptions[CURLOPT_SSL_VERIFYPEER] = static::SSL_STRICT_MODE;
-        $this->curlOptions[CURLOPT_SSL_VERIFYHOST] = static::SSL_STRICT_MODE;
+        $this->curlOptions[CURLOPT_SSL_VERIFYHOST] = static::SSL_STRICT_MODE ? 2 : 0;
+
+        if (mb_strpos($this->curlOptions[CURLOPT_URL], 'https:') === 0) {
+            // A redirect must never downgrade an HTTPS request, which carries the API key, to plain HTTP.
+            $this->curlOptions[CURLOPT_REDIR_PROTOCOLS] = CURLPROTO_HTTPS;
+        }
         // Set default user agent, because for some shops if user agent is missing, request will not work.
         $this->curlOptions[CURLOPT_USERAGENT] = 'Adyen-Integration-Core-HTTPClient/1.0 Adyen-'
             . $this->getConfigService()->getIntegrationName() . 'Module';
@@ -251,6 +257,11 @@ class CurlHttpClient extends HttpClient
     {
         // Always ensure the connection is fresh.
         $this->curlOptions[CURLOPT_FRESH_CONNECT] = true;
+        // Async requests only start a process on the shop itself: they carry a process GUID, no credentials or
+        // shopper data, and their response is ignored. They skip verification so that shops served with a
+        // self-signed certificate keep processing their queue.
+        $this->curlOptions[CURLOPT_SSL_VERIFYPEER] = false;
+        $this->curlOptions[CURLOPT_SSL_VERIFYHOST] = 0;
         // Timeout super fast once connected, so it goes into async.
         $asyncRequestTimeout = $this->getConfigService()->getAsyncRequestTimeout();
         $this->curlOptions[CURLOPT_TIMEOUT_MS] = $asyncRequestTimeout ?: static::DEFAULT_ASYNC_REQUEST_TIMEOUT;

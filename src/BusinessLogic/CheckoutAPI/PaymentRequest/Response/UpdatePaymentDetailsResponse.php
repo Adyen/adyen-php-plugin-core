@@ -35,6 +35,17 @@ class UpdatePaymentDetailsResponse extends Response
     }
 
     /**
+     * Gets the merchant reference that Adyen returned for the payment, so the caller can verify that the
+     * payment belongs to the cart or order it is about to act on.
+     *
+     * @return string
+     */
+    public function getMerchantReference(): string
+    {
+        return $this->result->getMerchantReference();
+    }
+
+    /**
      * @return Amount|null
      */
     public function getAmount(): ?Amount
