@@ -22,11 +22,13 @@ class RiskDataStateDataProcessor implements PaymentRequestProcessor
             return;
         }
 
+        // The browser state data is shopper controlled. Only the device fingerprint (clientData) may come from it;
+        // fraudOffset, profileReference and customFields steer the Adyen risk scoring and are merchant decisions.
         $riskData = new RiskData(
-            $rawRiskData['clientData'] ?? '',
-            $rawRiskData['customFields'] ?? [],
-            $rawRiskData['fraudOffset'] ?? 0,
-            $rawRiskData['profileReference'] ?? ''
+            is_string($rawRiskData['clientData'] ?? null) ? $rawRiskData['clientData'] : '',
+            [],
+            0,
+            ''
         );
 
         $builder->setRiskData($riskData);
