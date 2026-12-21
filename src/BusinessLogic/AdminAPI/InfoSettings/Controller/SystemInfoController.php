@@ -122,13 +122,36 @@ class SystemInfoController
     }
 
     /**
-     * @return false|string
+     * Returns the PHP runtime values that support needs. The full phpinfo() output is not used, because it contains
+     * environment variables, request headers and cookies, which can hold credentials and the admin session ID.
+     *
+     * @return string
      */
     private function phpInfo(): string
     {
-        ob_start();
-        phpinfo();
+        $extensions = get_loaded_extensions();
+        sort($extensions);
 
-        return ob_get_clean();
+        $values = [
+            'PHP version' => PHP_VERSION,
+            'Server API' => PHP_SAPI,
+            'Operating system' => PHP_OS,
+            'memory_limit' => (string)ini_get('memory_limit'),
+            'max_execution_time' => (string)ini_get('max_execution_time'),
+            'post_max_size' => (string)ini_get('post_max_size'),
+            'upload_max_filesize' => (string)ini_get('upload_max_filesize'),
+            'default_socket_timeout' => (string)ini_get('default_socket_timeout'),
+            'open_basedir' => ini_get('open_basedir') ? 'set' : 'not set',
+            'cURL version' => function_exists('curl_version') ? (string)(curl_version()['version'] ?? '') : 'not available',
+            'OpenSSL version' => defined('OPENSSL_VERSION_TEXT') ? OPENSSL_VERSION_TEXT : 'not available',
+            'Loaded extensions' => implode(', ', $extensions),
+        ];
+
+        $lines = [];
+        foreach ($values as $name => $value) {
+            $lines[] = $name . ': ' . $value;
+        }
+
+        return implode(PHP_EOL, $lines) . PHP_EOL;
     }
 }

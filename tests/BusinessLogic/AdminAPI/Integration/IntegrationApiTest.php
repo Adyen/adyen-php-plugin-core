@@ -212,7 +212,7 @@ class IntegrationApiTest extends BaseTestCase
         self::assertFalse($response->isSuccessful());
         self::assertArrayHasKey('errorCode', $rawResponse);
         self::assertArrayHasKey('errorMessage', $rawResponse);
-        self::assertStringContainsString(ConnectionSettingsEntity::class, $rawResponse['errorMessage']);
-        self::assertStringEndsWith('not found or registered.', $rawResponse['errorMessage']);
+        self::assertStringNotContainsString(ConnectionSettingsEntity::class, $rawResponse['errorMessage']);
+        self::assertSame('Unhandled error occurred.', $rawResponse['errorMessage']);
     }
 }

@@ -24,7 +24,10 @@ class AuthorizationAdjustmentHttpRequest extends HttpRequest
     {
         $this->authorizationAdjustmentRequest = $authorizationAdjustmentRequest;
 
-        parent::__construct('/payments/' . $authorizationAdjustmentRequest->getPspReference() . '/amountUpdates', $this->transformBody());
+        parent::__construct(
+            '/payments/' . rawurlencode($authorizationAdjustmentRequest->getPspReference()) . '/amountUpdates',
+            $this->transformBody()
+        );
     }
 
     /**

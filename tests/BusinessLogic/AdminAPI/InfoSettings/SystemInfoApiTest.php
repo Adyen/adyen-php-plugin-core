@@ -15,6 +15,8 @@ use Adyen\Core\Tests\Infrastructure\Common\TestComponents\ORM\TestRepositoryRegi
 use Adyen\Core\Tests\Infrastructure\Common\TestServiceRegister;
 use Adyen\Core\BusinessLogic\Domain\Payment\Models\PaymentMethod as PaymentMethodModel;
 use Adyen\Core\BusinessLogic\Domain\Connection\Models\ConnectionSettings as ConnectionSettingsModel;
+use Adyen\Core\Infrastructure\TaskExecution\QueueItem;
+use Adyen\Core\Tests\Infrastructure\Common\TestComponents\TaskExecution\FooTask;
 use Exception;
 
 /**
@@ -173,6 +175,43 @@ class SystemInfoApiTest extends BaseTestCase
         self::assertEquals('2', $settings[1]['connectionSettings']['storeId']);
         self::assertEquals('***', $settings[0]['connectionSettings']['testData']['apiKey']);
         self::assertEquals('***', $settings[1]['connectionSettings']['testData']['apiKey']);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testSupportBundleDoesNotContainEnvironmentSecrets(): void
+    {
+        putenv('ADYEN_SUPPORT_BUNDLE_SECRET=env-secret-value');
+        $_ENV['ADYEN_SUPPORT_BUNDLE_SECRET'] = 'env-secret-value';
+        $_SERVER['ADYEN_SUPPORT_BUNDLE_SECRET'] = 'env-secret-value';
+
+        try {
+            $phpInfo = AdminAPI::get()->systemInfo()->getSystemInfo()->toArray()['phpInfo'];
+        } finally {
+            putenv('ADYEN_SUPPORT_BUNDLE_SECRET');
+            unset($_ENV['ADYEN_SUPPORT_BUNDLE_SECRET'], $_SERVER['ADYEN_SUPPORT_BUNDLE_SECRET']);
+        }
+
+        self::assertStringNotContainsString('env-secret-value', $phpInfo);
+        self::assertStringContainsString(PHP_VERSION, $phpInfo);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testSupportBundleQueueItemsDoNotContainTaskData(): void
+    {
+        $queueItem = new QueueItem(new FooTask('task-secret-value', 1));
+        $queueItem->setQueueName('queue');
+        $queueItem->setStatus(QueueItem::QUEUED);
+        TestRepositoryRegistry::getRepository(QueueItem::getClassName())->save($queueItem);
+
+        $queueItems = AdminAPI::get()->systemInfo()->getSystemInfo()->toArray()['queueItems'];
+
+        self::assertCount(1, $queueItems);
+        self::assertStringNotContainsString('task-secret-value', json_encode($queueItems));
+        self::assertSame(QueueItem::QUEUED, $queueItems[0]['status']);
     }
 
     private function expectedToArray(): array

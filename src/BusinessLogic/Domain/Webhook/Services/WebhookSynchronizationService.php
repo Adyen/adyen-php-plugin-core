@@ -110,6 +110,14 @@ class WebhookSynchronizationService
      */
     protected function hasDuplicates(TransactionHistory $transactionHistory, Webhook $webhook): bool
     {
+        if ($transactionHistory->collection()->containsNotification(
+            $webhook->getPspReference(),
+            $webhook->getEventCode(),
+            $webhook->isSuccess()
+        )) {
+            return true;
+        }
+
         $duplicatedItems = $transactionHistory->collection()->filterByPspReference(
             $webhook->getPspReference()
         )->filterByEventCode(

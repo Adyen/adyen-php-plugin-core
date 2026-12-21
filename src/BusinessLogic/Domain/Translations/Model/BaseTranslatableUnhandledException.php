@@ -15,7 +15,7 @@ class BaseTranslatableUnhandledException extends BaseTranslatableException
     {
         parent::__construct(
             new TranslatableLabel(
-                'Unhandled error occurred: ' . $previous->getMessage(),
+                'Unhandled error occurred.',
                 'general.unhandled'
             ),
             $previous

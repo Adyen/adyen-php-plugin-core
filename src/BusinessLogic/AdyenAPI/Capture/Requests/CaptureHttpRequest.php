@@ -24,7 +24,17 @@ class CaptureHttpRequest extends HttpRequest
     {
         $this->captureRequest = $captureRequest;
 
-        parent::__construct('/payments/' . $captureRequest->getPspReference() . '/captures', $this->transformBody());
+        $headers = [];
+        if ($captureRequest->getIdempotencyKey() !== '') {
+            $headers['Idempotency-Key'] = 'Idempotency-Key: ' . $captureRequest->getIdempotencyKey();
+        }
+
+        parent::__construct(
+            '/payments/' . rawurlencode($captureRequest->getPspReference()) . '/captures',
+            $this->transformBody(),
+            [],
+            $headers
+        );
     }
 
     /**

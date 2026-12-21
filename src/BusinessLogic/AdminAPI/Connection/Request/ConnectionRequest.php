@@ -2,6 +2,9 @@
 
 namespace Adyen\Core\BusinessLogic\AdminAPI\Connection\Request;
 
+use Adyen\Core\BusinessLogic\AdminAPI\Connection\ApiKeyMask;
+use Adyen\Core\BusinessLogic\Domain\Connection\Repositories\ConnectionSettingsRepository;
+use Adyen\Core\Infrastructure\ServiceRegister;
 use Adyen\Core\BusinessLogic\AdminAPI\Request\Request;
 use Adyen\Core\BusinessLogic\Domain\Connection\Exceptions\EmptyConnectionDataException;
 use Adyen\Core\BusinessLogic\Domain\Connection\Exceptions\EmptyStoreException;
@@ -79,6 +82,8 @@ class ConnectionRequest extends Request
      */
     public function transformToDomainModel(): object
     {
+        $this->resolveMaskedApiKeys();
+
         return new ConnectionSettings(
             $this->storeId,
             $this->mode,
@@ -88,6 +93,27 @@ class ConnectionRequest extends Request
             $this->liveApiKey ? new ConnectionData(
                 trim($this->liveApiKey), $this->liveMerchantId
             ) : null
+        );
+    }
+
+    /**
+     * Replaces an API key mask sent back by the admin form with the key stored for the same mode.
+     *
+     * @return void
+     */
+    private function resolveMaskedApiKeys(): void
+    {
+        /** @var ConnectionSettingsRepository $repository */
+        $repository = ServiceRegister::getService(ConnectionSettingsRepository::class);
+        $stored = $repository->getConnectionSettings();
+
+        $this->testApiKey = ApiKeyMask::resolve(
+            $this->testApiKey,
+            $stored && $stored->getTestData() ? $stored->getTestData()->getApiKey() : null
+        );
+        $this->liveApiKey = ApiKeyMask::resolve(
+            $this->liveApiKey,
+            $stored && $stored->getLiveData() ? $stored->getLiveData()->getApiKey() : null
         );
     }
 }

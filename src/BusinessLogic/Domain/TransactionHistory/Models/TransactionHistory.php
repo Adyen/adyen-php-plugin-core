@@ -112,7 +112,12 @@ class TransactionHistory
      */
     public function add(HistoryItem $item): void
     {
-        if (!$this->historyItemCollection->filterByPspReference($item->getPspReference())->isEmpty()) {
+        if (!$this->historyItemCollection->filterByPspReference($item->getPspReference())->isEmpty()
+            || $this->historyItemCollection->containsNotification(
+                $item->getPspReference(),
+                $item->getEventCode(),
+                $item->getStatus()
+            )) {
             return;
         }
 

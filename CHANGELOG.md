@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased](,https://github.com/Adyen/adyen-php-plugin-core/compare/main...dev)
+- Verify TLS certificates and host names on all outgoing requests; stored HTTP options can no longer turn verification off or switch HTTPS to HTTP
+- Take only clientData from the shopper risk data; fraudOffset, profileReference and customFields are no longer accepted from the browser
+- Return the API key masked from the connection settings; a masked key sent back by the admin form keeps the stored key
+- Send an Idempotency-Key header with refund and capture requests
+- Keep Adyen API proxies and the services that hold them per store, so one process that handles several stores uses the credentials of each store
+- Keep manual capture payments in progress after authorisation until the CAPTURE webhook arrives
+- Generate the webhook Basic authentication password with a CSPRNG
+- Expose the merchant reference of the /payments/details result
+- Return a generic message for unexpected errors and log the details
+- Replace the phpinfo() output and the queue item payloads in the support bundle with non-sensitive values
+- Require only the API key roles that the integration calls use; account write, store, payout settings and data protection roles are no longer demanded
+- Recognise a redelivered notification of an earlier authorisation of the same merchant reference, so it is neither processed again nor counted in the amounts of the current payment
+- URL-encode the PSP reference and the stored payment method ID in the paths of capture, refund, cancel, authorisation adjustment and stored payment method requests
+- Send an Idempotency-Key header derived from the original PSP reference with donation requests, so one payment results in at most one donation
+- Require the webhook module with the constant-time HMAC signature comparison
 
 ## [1.2.10 - 1.2.11](https://github.com/Adyen/adyen-php-plugin-core/compare/1.2.10...1.2.11) - 2026-11-30
 - Create orders from the AUTHORISATION webhook through OrderService for app-confirmed and async payment methods

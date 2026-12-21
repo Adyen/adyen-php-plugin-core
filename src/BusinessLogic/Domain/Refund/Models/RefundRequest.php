@@ -32,22 +32,38 @@ class RefundRequest
     private $merchantReference;
 
     /**
+     * @var string
+     */
+    private $idempotencyKey;
+
+    /**
      * @param string $pspReference
      * @param Amount $amount
      * @param string $merchantAccount
      * @param string $merchantReference
+     * @param string $idempotencyKey Same value for a retry of the same request, so Adyen executes it only once.
      */
     public function __construct(
         string $pspReference,
         Amount $amount,
         string $merchantAccount,
-        string $merchantReference
+        string $merchantReference,
+        string $idempotencyKey = ''
     )
     {
         $this->pspReference = $pspReference;
         $this->amount = $amount;
         $this->merchantAccount = $merchantAccount;
         $this->merchantReference = $merchantReference;
+        $this->idempotencyKey = $idempotencyKey;
+    }
+
+    /**
+     * @return string
+     */
+    public function getIdempotencyKey(): string
+    {
+        return $this->idempotencyKey;
     }
 
     /**

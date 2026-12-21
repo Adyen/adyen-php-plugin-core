@@ -87,7 +87,8 @@ class CaptureHandler
                     $pspReference,
                     $amount,
                     $merchantAccount,
-                    $transactionHistory->getMerchantReference()
+                    $transactionHistory->getMerchantReference(),
+                    $this->getIdempotencyKey($transactionHistory, $amount)
                 )
             );
 
@@ -101,6 +102,34 @@ class CaptureHandler
 
             throw $exception;
         }
+    }
+
+    /**
+     * Builds the idempotency key of a capture request. A retry of a request that failed without a recorded
+     * success (for example a timeout) gets the same key, so Adyen executes it only once; the next capture after a
+     * successful one gets a new key.
+     *
+     * @param TransactionHistory $history
+     * @param Amount $amount
+     *
+     * @return string
+     */
+    private function getIdempotencyKey(TransactionHistory $history, Amount $amount): string
+    {
+        $successfulRequests = array_filter(
+            $history->collection()->filterByEventCode(ShopEvents::CAPTURE_REQUEST)->getAll(),
+            static function (HistoryItem $item) {
+                return $item->getStatus();
+            }
+        );
+
+        return hash('sha256', implode('|', [
+            'capture',
+            $history->getOriginalPspReference(),
+            count($successfulRequests),
+            $amount->getValue(),
+            $amount->getCurrency()->getIsoCode(),
+        ]));
     }
 
     /**

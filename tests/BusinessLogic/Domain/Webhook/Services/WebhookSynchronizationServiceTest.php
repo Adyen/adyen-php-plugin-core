@@ -176,6 +176,61 @@ class WebhookSynchronizationServiceTest extends BaseTestCase
     }
 
     /**
+     * A capture of the first payment that Adyen delivers again after the merchant reference was authorised a second
+     * time is a duplicate, so it neither reaches the order update queue nor changes the order state.
+     *
+     * @throws Exception
+     */
+    public function testSyncNotNeededForRedeliveredNotificationOfAnEarlierPayment(): void
+    {
+        // arrange
+        $item = static function (string $pspReference, string $eventCode) {
+            return new HistoryItem(
+                $pspReference,
+                'merchantRef',
+                $eventCode,
+                'paymentState',
+                'date',
+                true,
+                Amount::fromInt(1, Currency::getDefault()),
+                'paymentMethod',
+                0,
+                false
+            );
+        };
+        $this->transactionHistoryRepository->setTransactionHistory(
+            new TransactionHistory('merchantRef', CaptureType::manual(), 0, Currency::getDefault(),
+                AuthorizationType::finalAuthorization(),
+                [
+                    $item('firstPsp', EventCodes::AUTHORISATION),
+                    $item('captureOfFirst', EventCodes::CAPTURE),
+                    $item('secondPsp', EventCodes::AUTHORISATION),
+                ]
+            )
+        );
+        $this->webhook = new Webhook(
+            Amount::fromInt(1, Currency::getDefault()),
+            EventCodes::CAPTURE,
+            'date',
+            '',
+            '',
+            'merchantRef',
+            'captureOfFirst',
+            '',
+            '',
+            true,
+            'firstPsp',
+            0,
+            false,
+            []
+        );
+        // act
+        $result = StoreContext::doWithStore('1', [$this->service, 'isSynchronizationNeeded'], [$this->webhook]);
+        // assert
+        self::assertFalse($result);
+    }
+
+    /**
      * @throws Exception
      */
     public function testSyncNotNeededIsTestWebhook(): void
@@ -353,7 +408,7 @@ class WebhookSynchronizationServiceTest extends BaseTestCase
             false,
             []
         );
-        $transactionHistory = $this->expectedTransaction();
+        $transactionHistory = $this->expectedTransaction(PaymentStates::STATE_PAID);
         $this->transactionHistoryRepository->setTransactionHistory($transactionHistory);
         $this->orderService->setMockOrderExists(true);
 
@@ -391,7 +446,7 @@ class WebhookSynchronizationServiceTest extends BaseTestCase
             false,
             []
         );
-        $transactionHistory = $this->expectedTransaction();
+        $transactionHistory = $this->expectedTransaction(PaymentStates::STATE_PAID);
         $this->transactionHistoryRepository->setTransactionHistory($transactionHistory);
         $this->orderService->setMockOrderExists(true);
 
@@ -444,16 +499,17 @@ class WebhookSynchronizationServiceTest extends BaseTestCase
      *
      * @throws InvalidMerchantReferenceException
      */
-    private function expectedTransaction(): TransactionHistory
+    private function expectedTransaction(string $authorisationState = PaymentStates::STATE_IN_PROGRESS): TransactionHistory
     {
         return new TransactionHistory(
             'merchantRef', CaptureType::manual(), 1, Currency::getDefault(), null,
             [
+                // Manual capture: the authorisation is not collected yet, so the payment stays in progress.
                 new HistoryItem(
                     '7914073381342284',
                     'merchantRef',
                     EventCodes::AUTHORISATION,
-                    PaymentStates::STATE_PAID,
+                    $authorisationState,
                     '2023-02-01T14:09:24+01:00',
                     true,
                     Amount::fromInt(1, Currency::getDefault()),

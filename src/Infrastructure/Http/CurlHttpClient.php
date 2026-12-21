@@ -32,7 +32,7 @@ class CurlHttpClient extends HttpClient
     /**
      * Indicates whether to use SSL verification.
      */
-    const SSL_STRICT_MODE = false;
+    const SSL_STRICT_MODE = true;
     /**
      * cURL options for the request.
      *
@@ -215,7 +215,6 @@ class CurlHttpClient extends HttpClient
 
     /**
      * Sets common options for cURL session.
-     * @noinspection CurlSslServerSpoofingInspection
      */
     protected function setCommonOptionsForCurlSession()
     {
@@ -228,8 +227,7 @@ class CurlHttpClient extends HttpClient
         }
 
         $this->curlOptions[CURLOPT_IPRESOLVE] = CURL_IPRESOLVE_V4;
-        $this->curlOptions[CURLOPT_SSL_VERIFYPEER] = static::SSL_STRICT_MODE;
-        $this->curlOptions[CURLOPT_SSL_VERIFYHOST] = static::SSL_STRICT_MODE;
+        $this->setTlsVerificationOptions();
         // Set default user agent, because for some shops if user agent is missing, request will not work.
         $this->curlOptions[CURLOPT_USERAGENT] = 'Adyen-Integration-Core-HTTPClient/1.0 Adyen-'
             . $this->getConfigService()->getIntegrationName() . 'Module';
@@ -278,6 +276,18 @@ class CurlHttpClient extends HttpClient
                 $this->curlOptions[$key] = $value;
             }
         }
+
+        // Stored options come from the database and must never turn certificate verification off.
+        $this->setTlsVerificationOptions();
+    }
+
+    /**
+     * Sets certificate and host name verification for the TLS connection.
+     */
+    protected function setTlsVerificationOptions()
+    {
+        $this->curlOptions[CURLOPT_SSL_VERIFYPEER] = static::SSL_STRICT_MODE;
+        $this->curlOptions[CURLOPT_SSL_VERIFYHOST] = static::SSL_STRICT_MODE ? 2 : 0;
     }
 
     /**
@@ -358,12 +368,9 @@ class CurlHttpClient extends HttpClient
     {
         $domain = parse_url($url, PHP_URL_HOST);
         $options = $this->getAdditionalOptions($domain);
-        if (!empty($options[static::SWITCH_PROTOCOL])) {
-            if (mb_strpos($url, 'http:') === 0) {
-                $url = str_replace('http:', 'https:', $url);
-            } else {
-                $url = str_replace('https:', 'http:', $url);
-            }
+        // The protocol switch only upgrades HTTP to HTTPS; an HTTPS request is never sent in clear text.
+        if (!empty($options[static::SWITCH_PROTOCOL]) && mb_strpos($url, 'http:') === 0) {
+            $url = 'https:' . mb_substr($url, 5);
         }
 
         return $url;

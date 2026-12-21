@@ -25,7 +25,16 @@ class DonationHttpRequest extends HttpRequest
     {
         $this->donationRequest = $donationRequest;
 
-        parent::__construct('/donations', $this->transformBody());
+        // One donation per payment: parallel requests for the same payment share the key, so Adyen runs only one.
+        parent::__construct(
+            '/donations',
+            $this->transformBody(),
+            [],
+            [
+                'Idempotency-Key' => 'Idempotency-Key: donation-' .
+                    $donationRequest->getDonationOriginalPspReference(),
+            ]
+        );
     }
 
     /**

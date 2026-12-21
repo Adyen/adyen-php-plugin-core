@@ -2,6 +2,7 @@
 
 namespace Adyen\Core\BusinessLogic\AdminAPI\Connection\Response;
 
+use Adyen\Core\BusinessLogic\AdminAPI\Connection\ApiKeyMask;
 use Adyen\Core\BusinessLogic\AdminAPI\Response\Response;
 use Adyen\Core\BusinessLogic\Domain\Connection\Models\ConnectionSettings;
 
@@ -35,13 +36,13 @@ class ConnectionSettingsResponse extends Response
             'mode' => $this->connectionSettings->getMode(),
             'testData' => [
                 'apiKey' => $this->connectionSettings->getTestData() ?
-                    $this->connectionSettings->getTestData()->getApiKey() : '',
+                    ApiKeyMask::mask($this->connectionSettings->getTestData()->getApiKey()) : '',
                 'merchantId' => $this->connectionSettings->getTestData() ?
                     $this->connectionSettings->getTestData()->getMerchantId() : '',
             ],
             'liveData' => [
                 'apiKey' => $this->connectionSettings->getLiveData() ?
-                    $this->connectionSettings->getLiveData()->getApiKey() : '',
+                    ApiKeyMask::mask($this->connectionSettings->getLiveData()->getApiKey()) : '',
                 'merchantId' => $this->connectionSettings->getLiveData() ?
                     $this->connectionSettings->getLiveData()->getMerchantId() : '',
             ]

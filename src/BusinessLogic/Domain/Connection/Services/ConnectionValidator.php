@@ -26,22 +26,19 @@ use Adyen\Core\BusinessLogic\Domain\Webhook\Exceptions\MerchantDoesNotExistExcep
 class ConnectionValidator
 {
     /**
-     * Array of all necessary user roles.
+     * API key roles that the core API calls use. The key is stored and used for every later Adyen call of the store,
+     * so a role no call needs is not demanded: account write, store, payout and data protection access would only
+     * widen what a leaked key can do.
      */
     private const NECESSARY_ROLES = [
         'Management API - Accounts read',
         'Management API - Webhooks read',
-        'Management API - API credentials read and write',
-        'Management API - Stores read',
-        'Management API — Payment methods read',
-        'Management API - Stores read and write',
         'Management API - Webhooks read and write',
+        'Management API - API credentials read and write',
+        'Management API — Payment methods read',
         'Checkout encrypted cardholder data',
-        'Merchant Recurring role',
-        'Data Protection API',
-        'Management API - Payout Account Settings Read',
         'Checkout webservice role',
-        'Management API - Accounts read and write',
+        'Merchant Recurring role',
         'Merchant PAL Webservice role'
     ];
     /**

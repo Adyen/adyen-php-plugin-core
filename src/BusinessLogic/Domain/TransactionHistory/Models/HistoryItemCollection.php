@@ -61,6 +61,29 @@ class HistoryItemCollection
     }
 
     /**
+     * Searches the whole history, including the items of earlier authorisations of the same merchant reference, so a
+     * notification of an earlier payment that Adyen delivers again is recognised.
+     *
+     * @param string $pspReference
+     * @param string $eventCode
+     * @param bool $status
+     *
+     * @return bool
+     */
+    public function containsNotification(string $pspReference, string $eventCode, bool $status): bool
+    {
+        foreach ($this->historyItems as $item) {
+            if ($item->getPspReference() === $pspReference
+                && $item->getEventCode() === $eventCode
+                && $item->getStatus() === $status) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * @param string $eventCode
      *
      * @return $this

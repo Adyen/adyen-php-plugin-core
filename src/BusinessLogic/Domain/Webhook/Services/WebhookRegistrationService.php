@@ -74,7 +74,7 @@ class WebhookRegistrationService
                 return $this->updateWebhook($merchantId);
             }
 
-            $password = uniqid($merchantId . '_', true);
+            $password = $this->generatePassword();
 
             $webhookRequest = new WebhookRequest(
                 $this->webhookUrlService->getWebhookUrl(),
@@ -121,6 +121,19 @@ class WebhookRegistrationService
     }
 
     /**
+     * Generates the Basic authentication password of the webhook. It is the only shared secret of the webhook
+     * endpoint besides the HMAC key, so it comes from a CSPRNG and carries no merchant data.
+     *
+     * @return string
+     *
+     * @throws Exception
+     */
+    private function generatePassword(): string
+    {
+        return bin2hex(random_bytes(16));
+    }
+
+    /**
      * Check if webhook url is already registered.
      *
      * @param string $merchantId
@@ -144,7 +157,7 @@ class WebhookRegistrationService
     private function updateWebhook(string $merchantId): WebhookConfig
     {
         $config = $this->proxy->getWebhookConfigFromUrl($merchantId, $this->webhookUrlService->getWebhookUrl());
-        $password = uniqid($merchantId . '_', true);
+        $password = $this->generatePassword();
         $webhookRequest = new WebhookRequest(
             $this->webhookUrlService->getWebhookUrl(),
             $config['username'],

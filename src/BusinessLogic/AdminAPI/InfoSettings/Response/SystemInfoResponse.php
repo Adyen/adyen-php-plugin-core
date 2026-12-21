@@ -100,8 +100,13 @@ class SystemInfoResponse extends Response
     {
         $items = [];
 
+        // The serialized task holds the task payload (webhook data, order and shopper data); support needs only the
+        // state of the item.
         foreach ($this->queueItems as $item) {
-            $items[] = $item->toArray();
+            $data = $item->toArray();
+            unset($data['serializedTask']);
+            $data['taskType'] = $item->getTaskType();
+            $items[] = $data;
         }
 
         return $items;

@@ -24,7 +24,17 @@ class RefundHttpRequest extends HttpRequest
     {
         $this->refundRequest = $refundRequest;
 
-        parent::__construct('/payments/' . $refundRequest->getPspReference() . '/refunds', $this->transformBody());
+        $headers = [];
+        if ($refundRequest->getIdempotencyKey() !== '') {
+            $headers['Idempotency-Key'] = 'Idempotency-Key: ' . $refundRequest->getIdempotencyKey();
+        }
+
+        parent::__construct(
+            '/payments/' . rawurlencode($refundRequest->getPspReference()) . '/refunds',
+            $this->transformBody(),
+            [],
+            $headers
+        );
     }
 
     /**

@@ -36,7 +36,13 @@ class DisableStoredDetailsRequest extends HttpRequest
         $this->detailReference = $detailReference;
         $this->merchant = $merchant;
 
-        parent::__construct('/storedPaymentMethods/' . $this->detailReference, [], $this->transformQueryParameters());
+        // The reference comes from the storefront request and is encoded so it stays one path segment and cannot
+        // change the path or the shopperReference query of the API-key-authenticated call.
+        parent::__construct(
+            '/storedPaymentMethods/' . rawurlencode($this->detailReference),
+            [],
+            $this->transformQueryParameters()
+        );
     }
 
     /**

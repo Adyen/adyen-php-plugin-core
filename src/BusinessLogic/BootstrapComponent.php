@@ -31,6 +31,7 @@ use Adyen\Core\BusinessLogic\AdyenAPI\Management\Connection\Http\Proxy as Connec
 use Adyen\Core\BusinessLogic\AdyenAPI\Management\Merchant\Http\Proxy as MerchantProxy;
 use Adyen\Core\BusinessLogic\AdyenAPI\Management\Webhook\Http\Proxy;
 use Adyen\Core\BusinessLogic\Bootstrap\SingleInstance;
+use Adyen\Core\BusinessLogic\Bootstrap\StoreScopedInstance;
 use Adyen\Core\BusinessLogic\CheckoutAPI\CheckoutConfig\Controller\CheckoutConfigController;
 use Adyen\Core\BusinessLogic\CheckoutAPI\Donations\Controller\DonationController;
 use Adyen\Core\BusinessLogic\CheckoutAPI\PaymentRequest\Controller\PaymentRequestController;
@@ -282,7 +283,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             PaymentRequestService::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new PaymentRequestService(
                     ServiceRegister::getService(PaymentsProxyInterface::class),
                     new PaymentRequestFactory(),
@@ -295,7 +296,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             PaymentCheckoutConfigService::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new PaymentCheckoutConfigService(
                     ServiceRegister::getService(ConnectionSettingsRepositoryInterface::class),
                     ServiceRegister::getService(PaymentMethodConfigRepository::class),
@@ -376,7 +377,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             DonationsService::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new DonationsService(
                     ServiceRegister::getService(DonationsProxy::class),
                     ServiceRegister::getService(AdyenGivingSettingsService::class),
@@ -420,7 +421,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             CaptureHandler::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new CaptureHandler(
                     ServiceRegister::getService(TransactionHistoryService::class),
                     ServiceRegister::getService(ShopNotificationService::class),
@@ -432,7 +433,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             CancelHandler::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new CancelHandler(
                     ServiceRegister::getService(TransactionHistoryService::class),
                     ServiceRegister::getService(ShopNotificationService::class),
@@ -444,7 +445,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             RefundHandler::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new RefundHandler(
                     ServiceRegister::getService(TransactionHistoryService::class),
                     ServiceRegister::getService(ShopNotificationService::class),
@@ -456,7 +457,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             AuthorizationAdjustmentHandler::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new AuthorizationAdjustmentHandler(
                     ServiceRegister::getService(TransactionHistoryService::class),
                     ServiceRegister::getService(ShopNotificationService::class),
@@ -525,7 +526,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             PaymentLinkService::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new PaymentLinkService(
                     ServiceRegister::getService(PaymentLinkProxyInterface::class),
                     new PaymentLinkRequestFactory(),
@@ -554,7 +555,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             MerchantController::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new MerchantController(ServiceRegister::getService(MerchantService::class));
             })
         );
@@ -603,7 +604,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             PaymentRequestController::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new PaymentRequestController(
                     ServiceRegister::getService(PaymentRequestService::class)
                 );
@@ -612,7 +613,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             CheckoutConfigController::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new CheckoutConfigController(
                     ServiceRegister::getService(PaymentCheckoutConfigService::class)
                 );
@@ -645,7 +646,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             DonationController::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new DonationController(
                     ServiceRegister::getService(DonationsService::class)
                 );
@@ -672,7 +673,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             CaptureController::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new CaptureController(
                     ServiceRegister::getService(CaptureHandler::class)
                 );
@@ -681,7 +682,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             CancelController::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new CancelController(
                     ServiceRegister::getService(CancelHandler::class)
                 );
@@ -690,7 +691,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             RefundController::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new RefundController(
                     ServiceRegister::getService(RefundHandler::class)
                 );
@@ -708,7 +709,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             WebhookValidationController::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new WebhookValidationController(
                     ServiceRegister::getService(ValidationService::class)
                 );
@@ -758,7 +759,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             PaymentLinkController::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new PaymentLinkController(
                     ServiceRegister::getService(PaymentLinkService::class)
                 );
@@ -767,7 +768,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             AuthorizationAdjustmentController::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new AuthorizationAdjustmentController(
                     ServiceRegister::getService(AuthorizationAdjustmentHandler::class)
                 );
@@ -817,35 +818,35 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             StoredDetailsProxy::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return AdyenAPI\Checkout\ProxyFactory::makeProxy(AdyenAPI\Checkout\Recurring\Http\Proxy::class);
             })
         );
 
         ServiceRegister::registerService(
             DonationsProxy::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return AdyenAPI\Checkout\ProxyFactory::makeProxy(AdyenAPI\Checkout\Donations\Http\Proxy::class);
             })
         );
 
         ServiceRegister::registerService(
             CaptureProxy::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return AdyenAPI\Checkout\ProxyFactory::makeProxy(AdyenAPI\Capture\Http\Proxy::class);
             })
         );
 
         ServiceRegister::registerService(
             CancelProxy::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return AdyenAPI\Checkout\ProxyFactory::makeProxy(AdyenAPI\Cancel\Http\Proxy::class);
             })
         );
 
         ServiceRegister::registerService(
             RefundProxy::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return AdyenAPI\Checkout\ProxyFactory::makeProxy(AdyenAPI\Refund\Http\Proxy::class);
             })
         );
@@ -859,7 +860,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             AuthorizationAdjustmentProxy::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return AdyenAPI\Checkout\ProxyFactory::makeProxy(AuthorizationAdjustmentProxyImplementation::class);
             })
         );
@@ -1015,7 +1016,7 @@ class BootstrapComponent extends BaseBootstrapComponent
         );
         ServiceRegister::registerService(
             PaymentMethodStateDataProcessor::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new PaymentMethodStateDataProcessor(
                     ServiceRegister::getService(PaymentMethodConfigRepository::class),
                     ServiceRegister::getService(ConnectionSettingsRepositoryInterface::class),
@@ -1131,7 +1132,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             CaptureDelayHoursProcessor::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new CaptureDelayHoursProcessor(
                     ServiceRegister::getService(GeneralSettingsService::class),
                     ServiceRegister::getService(PaymentService::class)
@@ -1148,7 +1149,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             CaptureProcessor::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new CaptureProcessor(
                     ServiceRegister::getService(GeneralSettingsService::class),
                     ServiceRegister::getService(PaymentService::class)
@@ -1167,7 +1168,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             AllowedPaymentMethodsProcessor::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new AllowedPaymentMethodsProcessor(ServiceRegister::getService(PaymentService::class));
             })
         );
@@ -1195,7 +1196,7 @@ class BootstrapComponent extends BaseBootstrapComponent
 
         ServiceRegister::registerService(
             AuthorizationTypeProcessor::class,
-            new SingleInstance(static function () {
+            new StoreScopedInstance(static function () {
                 return new AuthorizationTypeProcessor(ServiceRegister::getService(PaymentService::class));
             })
         );

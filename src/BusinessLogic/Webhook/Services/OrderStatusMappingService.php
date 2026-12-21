@@ -11,6 +11,7 @@ use Adyen\Core\BusinessLogic\Webhook\Repositories\OrderStatusMappingRepository;
 use Adyen\Webhook\EventCodes;
 use Adyen\Webhook\Exception\InvalidDataException;
 use Adyen\Webhook\Notification;
+use Adyen\Core\BusinessLogic\Domain\GeneralSettings\Models\CaptureType;
 use Adyen\Webhook\PaymentStates;
 use Adyen\Webhook\Processor\ProcessorFactory;
 
@@ -114,12 +115,22 @@ class OrderStatusMappingService implements OrderStatusProvider
             'additionalData' => $webhook->getAdditionalData(),
         ]);
 
+        // With manual capture an authorisation reserves the amount but does not collect it. Delayed capture is
+        // collected by Adyen without a CAPTURE webhook by default, so it keeps the paid state of an immediate capture.
+        $isManualCapture = $transactionHistory->getCaptureType()->equal(CaptureType::manual());
         $processor = ProcessorFactory::create(
             $notificationItem,
-            $previousPaymentState
+            $previousPaymentState,
+            !$isManualCapture
         );
 
         $newState = $processor->process();
+
+        // The status mapping has no entry for the authorized state; an authorised, not captured payment keeps the
+        // in progress status until the CAPTURE webhook moves it to paid.
+        if ($newState === PaymentStates::STATE_AUTHORIZED) {
+            $newState = PaymentStates::STATE_IN_PROGRESS;
+        }
 
         if ($webhook->isSuccess() && $webhook->getEventCode(
             ) === EventCodes::CANCELLATION && (!$capturedAmount || !$capturedAmount->getValue())) {

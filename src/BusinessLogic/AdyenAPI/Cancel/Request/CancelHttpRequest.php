@@ -24,7 +24,10 @@ class CancelHttpRequest extends HttpRequest
     {
         $this->cancelRequest = $cancelRequest;
 
-        parent::__construct('/payments/' . $cancelRequest->getPspReference() . '/cancels', $this->transformBody());
+        parent::__construct(
+            '/payments/' . rawurlencode($cancelRequest->getPspReference()) . '/cancels',
+            $this->transformBody()
+        );
     }
 
     /**

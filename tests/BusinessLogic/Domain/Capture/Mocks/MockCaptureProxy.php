@@ -17,6 +17,16 @@ class MockCaptureProxy implements CaptureProxy
      */
     private $success;
 
+    /**
+     * @var CaptureRequest[]
+     */
+    private $requests = [];
+
+    /**
+     * @var \Exception|null
+     */
+    private $exception;
+
     public function __construct()
     {
         $this->success = true;
@@ -27,7 +37,36 @@ class MockCaptureProxy implements CaptureProxy
      */
     public function capturePayment(CaptureRequest $request): bool
     {
+        $this->requests[] = $request;
+
+        if ($this->exception !== null) {
+            $exception = $this->exception;
+            $this->exception = null;
+
+            throw $exception;
+        }
+
         return $this->success;
+    }
+
+    /**
+     * @return CaptureRequest[]
+     */
+    public function getRequests(): array
+    {
+        return $this->requests;
+    }
+
+    /**
+     * Makes the next call throw, as a timed out request does.
+     *
+     * @param \Exception $exception
+     *
+     * @return void
+     */
+    public function throwOnNextCall(\Exception $exception): void
+    {
+        $this->exception = $exception;
     }
 
     /**

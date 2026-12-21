@@ -83,7 +83,13 @@ class RefundHandler
             $merchantAccount = $connectionSettings ? $connectionSettings->getActiveConnectionData()->getMerchantId(
             ) : '';
             $success = $this->refundProxy->refundPayment(
-                new RefundRequest($pspReference, $amount, $merchantAccount, $transactionHistory->getMerchantReference())
+                new RefundRequest(
+                    $pspReference,
+                    $amount,
+                    $merchantAccount,
+                    $transactionHistory->getMerchantReference(),
+                    $this->getIdempotencyKey($transactionHistory, $amount)
+                )
             );
             $this->addHistoryItem($transactionHistory, $amount, $success);
             $this->pushNotification($success, $transactionHistory);
@@ -95,6 +101,34 @@ class RefundHandler
 
             throw $exception;
         }
+    }
+
+    /**
+     * Builds the idempotency key of a refund request. A retry of a request that failed without a recorded
+     * success (for example a timeout) gets the same key, so Adyen executes it only once; the next refund after a
+     * successful one gets a new key.
+     *
+     * @param TransactionHistory $history
+     * @param Amount $amount
+     *
+     * @return string
+     */
+    private function getIdempotencyKey(TransactionHistory $history, Amount $amount): string
+    {
+        $successfulRequests = array_filter(
+            $history->collection()->filterByEventCode(ShopEvents::REFUND_REQUEST)->getAll(),
+            static function (HistoryItem $item) {
+                return $item->getStatus();
+            }
+        );
+
+        return hash('sha256', implode('|', [
+            'refund',
+            $history->getOriginalPspReference(),
+            count($successfulRequests),
+            $amount->getValue(),
+            $amount->getCurrency()->getIsoCode(),
+        ]));
     }
 
     /**

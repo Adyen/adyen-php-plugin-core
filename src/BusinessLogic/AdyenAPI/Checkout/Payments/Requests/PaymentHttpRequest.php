@@ -103,9 +103,15 @@ class PaymentHttpRequest extends HttpRequest
         if ($this->request->getRiskData() !== null) {
             $body['riskData'] = [
                 'clientData' => $this->request->getRiskData()->getClientData(),
-                'fraudOffset' => $this->request->getRiskData()->getFraudOffset(),
-                'profileReference' => $this->request->getRiskData()->getProfileReference(),
             ];
+
+            if ($this->request->getRiskData()->getFraudOffset() !== 0) {
+                $body['riskData']['fraudOffset'] = $this->request->getRiskData()->getFraudOffset();
+            }
+
+            if ($this->request->getRiskData()->getProfileReference() !== '') {
+                $body['riskData']['profileReference'] = $this->request->getRiskData()->getProfileReference();
+            }
 
             if ($this->request->getRiskData()->getCustomFields()) {
                 $body['riskData']['customFields'] = $this->request->getRiskData()->getCustomFields();

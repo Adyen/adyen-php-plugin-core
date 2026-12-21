@@ -378,7 +378,8 @@ class PaymentCheckoutConfigApiTest extends BaseTestCase
 
         // assert
         self::assertFalse($response->isSuccessful());
-        self::assertEquals('Unhandled error occurred: Exception', $response->toArray()['errorMessage']);
+        // The message of the unexpected exception stays in the log; the response carries a generic message.
+        self::assertEquals('Unhandled error occurred.', $response->toArray()['errorMessage']);
     }
 
     public function testDisableStoredDetailsInvalidCredentials()
