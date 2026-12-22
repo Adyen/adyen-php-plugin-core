@@ -35,6 +35,17 @@ class UpdatePaymentDetailsResponse extends Response
     }
 
     /**
+     * Gets the merchant reference that Adyen reports for the payment, so the caller can check that the result
+     * belongs to the checkout it completes.
+     *
+     * @return string
+     */
+    public function getMerchantReference(): string
+    {
+        return $this->result->getMerchantReference();
+    }
+
+    /**
      * @return Amount|null
      */
     public function getAmount(): ?Amount
