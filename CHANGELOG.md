@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased](,https://github.com/Adyen/adyen-php-plugin-core/compare/main...dev)
 
+## [2.1.22 - 2.1.23](https://github.com/Adyen/adyen-php-plugin-core/compare/2.1.22...2.1.23) - 2026-12-24
+- Bug fixes and stability improvements
+
 ## [2.1.21 - 2.1.22](https://github.com/Adyen/adyen-php-plugin-core/compare/2.1.21...2.1.22) - 2026-12-14
 - Call callbacks directly so that no call stack frame lacks a file
 
