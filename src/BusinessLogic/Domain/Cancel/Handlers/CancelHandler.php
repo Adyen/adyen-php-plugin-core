@@ -6,6 +6,7 @@ use Adyen\Core\BusinessLogic\Domain\Cancel\Models\CancelRequest;
 use Adyen\Core\BusinessLogic\Domain\Cancel\Proxies\CancelProxy;
 use Adyen\Core\BusinessLogic\Domain\Checkout\PaymentRequest\Exceptions\CurrencyMismatchException;
 use Adyen\Core\BusinessLogic\Domain\Checkout\PaymentRequest\Exceptions\InvalidCurrencyCode;
+use Adyen\Core\BusinessLogic\Domain\Checkout\PaymentRequest\Models\Amount\Amount;
 use Adyen\Core\BusinessLogic\Domain\Checkout\PaymentRequest\Models\Amount\Currency;
 use Adyen\Core\BusinessLogic\Domain\Connection\Services\ConnectionService;
 use Adyen\Core\BusinessLogic\Domain\Refund\Models\RefundRequest;
@@ -170,6 +171,7 @@ class CancelHandler
 
         $refunded = $transactionHistory->collection()
             ->filterByOriginalReference($authorizationPspReference)
+            ->filterOutFailedModifications()
             ->filterAllByEventCode(EventCodes::REFUND)
             ->filterAllByStatus(true);
 
@@ -184,14 +186,19 @@ class CancelHandler
             $transactionHistory->collection()->filterByOriginalReference($authorizationPspReference)
         );
 
+        $refundableAmount = Amount::fromInt(
+            $capturedAmount->getValue() - $refundedAmount->getValue(),
+            $capturedAmount->getCurrency()
+        );
+
         $refund = true;
         $cancellation = true;
 
-        if ($capturedAmount->getValue() > 0) {
+        if ($refundableAmount->getValue() > 0) {
             $refund = $this->refundProxy->refundPayment(
                 new RefundRequest(
                     $authorizationPspReference,
-                    $capturedAmount,
+                    $refundableAmount,
                     $merchantAccount,
                     $transactionHistory->getMerchantReference()
                 )

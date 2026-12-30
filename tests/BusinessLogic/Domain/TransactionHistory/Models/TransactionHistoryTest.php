@@ -434,6 +434,159 @@ class TransactionHistoryTest extends BaseTestCase
     }
 
     /**
+     * @return void
+     *
+     * @throws InvalidMerchantReferenceException
+     * @throws CurrencyMismatchException
+     */
+    public function testRefundedAmountAfterRefundFailed(): void
+    {
+        // arrange
+        $history = $this->historyWithItems([
+            $this->historyItem('originalPsp', EventCodes::AUTHORISATION, 100),
+            $this->historyItem('capturePsp', EventCodes::CAPTURE, 100),
+            $this->historyItem('refundPsp1', EventCodes::REFUND, 30),
+            $this->historyItem('refundPsp2', EventCodes::REFUND, 50)
+        ]);
+        // act
+        $history->add($this->historyItem('refundPsp2', EventCodes::REFUND_FAILED, 50));
+        $refundedAfterFailure = $history->getTotalAmountForEventCode(EventCodes::REFUND);
+        $history->add($this->historyItem('refundPsp3', EventCodes::REFUND, 70));
+        // assert
+        self::assertCount(6, $history->collection()->getAll());
+        self::assertEquals(Amount::fromInt(30, Currency::getDefault()), $refundedAfterFailure);
+        self::assertEquals(
+            Amount::fromInt(100, Currency::getDefault()),
+            $history->getTotalAmountForEventCode(EventCodes::REFUND)
+        );
+    }
+
+    /**
+     * @return void
+     *
+     * @throws InvalidMerchantReferenceException
+     * @throws CurrencyMismatchException
+     */
+    public function testCapturableAmountAfterCaptureFailed(): void
+    {
+        // arrange
+        $history = $this->historyWithItems([
+            $this->historyItem('originalPsp', EventCodes::AUTHORISATION, 100),
+            $this->historyItem('capturePsp1', EventCodes::CAPTURE, 100)
+        ]);
+        // act
+        $history->add($this->historyItem('capturePsp1', EventCodes::CAPTURE_FAILED, 100));
+        $capturableAfterFailure = $history->getCapturableAmount();
+        $history->add($this->historyItem('capturePsp2', EventCodes::CAPTURE, 100));
+        // assert
+        self::assertEquals(Amount::fromInt(100, Currency::getDefault()), $capturableAfterFailure);
+        self::assertEquals(Amount::fromInt(0, Currency::getDefault()), $history->getCapturableAmount());
+    }
+
+    /**
+     * @return void
+     *
+     * @throws InvalidMerchantReferenceException
+     * @throws CurrencyMismatchException
+     */
+    public function testCapturableAmountAfterAdjustmentAndCaptureFailed(): void
+    {
+        // arrange
+        $history = $this->historyWithItems([
+            $this->historyItem('originalPsp', EventCodes::AUTHORISATION, 100),
+            $this->historyItem('adjustmentPsp', EventCodes::AUTHORISATION_ADJUSTMENT, 150),
+            $this->historyItem('capturePsp', EventCodes::CAPTURE, 60)
+        ]);
+        // act
+        $history->add($this->historyItem('capturePsp', EventCodes::CAPTURE_FAILED, 60));
+        // assert
+        self::assertEquals(Amount::fromInt(150, Currency::getDefault()), $history->getCapturableAmount());
+    }
+
+    /**
+     * @return void
+     *
+     * @throws InvalidMerchantReferenceException
+     * @throws CurrencyMismatchException
+     */
+    public function testRepeatedFailedItemIsAddedOnce(): void
+    {
+        // arrange
+        $history = $this->historyWithItems([
+            $this->historyItem('originalPsp', EventCodes::AUTHORISATION, 100),
+            $this->historyItem('refundPsp', EventCodes::REFUND, 100)
+        ]);
+        // act
+        $history->add($this->historyItem('refundPsp', EventCodes::REFUND_FAILED, 100));
+        $history->add($this->historyItem('refundPsp', EventCodes::REFUND_FAILED, 100));
+        $history->add($this->historyItem('refundPsp', EventCodes::REFUND, 100));
+        // assert
+        self::assertCount(3, $history->collection()->getAll());
+        self::assertEquals(
+            Amount::fromInt(0, Currency::getDefault()),
+            $history->getTotalAmountForEventCode(EventCodes::REFUND)
+        );
+    }
+
+    /**
+     * @return void
+     *
+     * @throws InvalidMerchantReferenceException
+     * @throws CurrencyMismatchException
+     */
+    public function testRefundFailedWithoutRefund(): void
+    {
+        // arrange
+        $history = $this->historyWithItems([
+            $this->historyItem('originalPsp', EventCodes::AUTHORISATION, 100)
+        ]);
+        // act
+        $history->add($this->historyItem('refundPsp', EventCodes::REFUND_FAILED, 100));
+        // assert
+        self::assertCount(2, $history->collection()->getAll());
+        self::assertEquals(
+            Amount::fromInt(0, Currency::getDefault()),
+            $history->getTotalAmountForEventCode(EventCodes::REFUND)
+        );
+    }
+
+    /**
+     * @param HistoryItem[] $items
+     *
+     * @return TransactionHistory
+     *
+     * @throws InvalidMerchantReferenceException
+     */
+    private function historyWithItems(array $items): TransactionHistory
+    {
+        return new TransactionHistory('merchantRef', CaptureType::manual(), 0, Currency::getDefault(),
+            AuthorizationType::preAuthorization(), $items);
+    }
+
+    /**
+     * @param string $pspReference
+     * @param string $eventCode
+     * @param int $amount
+     *
+     * @return HistoryItem
+     */
+    private function historyItem(string $pspReference, string $eventCode, int $amount): HistoryItem
+    {
+        return new HistoryItem(
+            $pspReference,
+            'merchantRef',
+            $eventCode,
+            'paymentState',
+            'date',
+            true,
+            Amount::fromInt($amount, Currency::getDefault()),
+            'paymentMethod',
+            0,
+            false
+        );
+    }
+
+    /**
      * @return TransactionHistory
      *
      * @throws InvalidMerchantReferenceException

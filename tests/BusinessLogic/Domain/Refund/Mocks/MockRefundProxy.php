@@ -17,6 +17,11 @@ class MockRefundProxy implements RefundProxy
      */
     private $success;
 
+    /**
+     * @var RefundRequest[]
+     */
+    private $requests = [];
+
     public function __construct()
     {
         $this->success = true;
@@ -27,7 +32,17 @@ class MockRefundProxy implements RefundProxy
      */
     public function refundPayment(RefundRequest $request): bool
     {
+        $this->requests[] = $request;
+
         return $this->success;
+    }
+
+    /**
+     * @return RefundRequest[]
+     */
+    public function getRequests(): array
+    {
+        return $this->requests;
     }
 
     /**

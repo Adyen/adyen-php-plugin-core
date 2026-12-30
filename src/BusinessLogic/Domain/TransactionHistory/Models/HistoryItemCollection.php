@@ -5,6 +5,7 @@ namespace Adyen\Core\BusinessLogic\Domain\TransactionHistory\Models;
 use Adyen\Core\BusinessLogic\Domain\Checkout\PaymentRequest\Exceptions\CurrencyMismatchException;
 use Adyen\Core\BusinessLogic\Domain\Checkout\PaymentRequest\Models\Amount\Amount;
 use Adyen\Core\BusinessLogic\Domain\Checkout\PaymentRequest\Models\Amount\Currency;
+use Adyen\Webhook\EventCodes;
 
 /**
  * Class HistoryItemCollection
@@ -125,6 +126,29 @@ class HistoryItemCollection
         return new self  (
             array_filter($this->filterAuthorisedItems(), static function ($item) use ($status) {
                 return $item->getStatus() === $status;
+            })
+        );
+    }
+
+    /**
+     * Leaves out refunds and captures that failed later, together with their REFUND_FAILED and CAPTURE_FAILED items.
+     *
+     * @return $this
+     */
+    public function filterOutFailedModifications(): self
+    {
+        $failedReferences = [];
+
+        foreach ($this->historyItems as $item) {
+            if ($item->getStatus() &&
+                in_array($item->getEventCode(), [EventCodes::REFUND_FAILED, EventCodes::CAPTURE_FAILED], true)) {
+                $failedReferences[] = $item->getPspReference();
+            }
+        }
+
+        return new self  (
+            array_filter($this->getAll(), static function ($item) use ($failedReferences) {
+                return !in_array($item->getPspReference(), $failedReferences, true);
             })
         );
     }

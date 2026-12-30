@@ -393,7 +393,8 @@ class TransactionDetailsService
         }
 
         if ($authorisedItem->getCaptureType() && $authorisedItem->getCaptureType()->equal(CaptureType::manual())) {
-            return $collection->filterByEventCode(EventCodes::CAPTURE)->getAmount($history->getCurrency());
+            return $collection->filterOutFailedModifications()->filterByEventCode(EventCodes::CAPTURE)
+                ->getAmount($history->getCurrency());
         }
 
         if ($authorisedItem->getCaptureType() && ($authorisedItem->getCaptureType()->equal(CaptureType::immediate())
@@ -410,7 +411,8 @@ class TransactionDetailsService
             return $collection->filterByEventCode(EventCodes::AUTHORISATION)->getAmount($history->getCurrency());
         }
 
-        return $collection->filterByEventCode(EventCodes::CAPTURE)->getAmount($history->getCurrency());
+        return $collection->filterOutFailedModifications()->filterByEventCode(EventCodes::CAPTURE)
+            ->getAmount($history->getCurrency());
     }
 
     public function getCapturableAmount(
@@ -428,7 +430,8 @@ class TransactionDetailsService
             return $authorisationAmount->minus($capturedAmount);
         }
 
-        $capturedAfterAdjustmentElements = $collection->trimFromHistoryItem($authorisationAdjustmentItem);
+        $capturedAfterAdjustmentElements = $collection->filterOutFailedModifications()
+            ->trimFromHistoryItem($authorisationAdjustmentItem);
         $capturedAfterAdjustmentAmount = $capturedAfterAdjustmentElements->filterByEventCode('CAPTURE')
             ->filterByStatus(true)->getTotalAmount($history->getCurrency());
 
@@ -463,7 +466,8 @@ class TransactionDetailsService
             $samePaymentItems = $transactionHistory->collection();
         }
 
-        $refundAmount = $samePaymentItems->filterByEventCode(EventCodes::REFUND)->getAmount($transactionHistory->getCurrency());
+        $refundAmount = $samePaymentItems->filterOutFailedModifications()->filterByEventCode(EventCodes::REFUND)
+            ->getAmount($transactionHistory->getCurrency());
         $captureAmount = $this->getCapturedAmount($transactionHistory, $samePaymentItems);
         $capturableAmount = $this->getCapturableAmount($transactionHistory, $samePaymentItems, $captureAmount);
         $cancelledAmount = $samePaymentItems->filterByEventCode(EventCodes::CANCELLATION)->getAmount($transactionHistory->getCurrency());
