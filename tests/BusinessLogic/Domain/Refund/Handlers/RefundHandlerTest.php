@@ -195,6 +195,58 @@ class RefundHandlerTest extends BaseTestCase
     }
 
     /**
+     * @return void
+     *
+     * @throws InvalidMerchantReferenceException
+     */
+    public function testRefundAfterRefundFailed(): void
+    {
+        // Arrange
+        $history = new TransactionHistory('reference', CaptureType::manual());
+        $history->add($this->historyItem('orderPsp', EventCodes::ORDER_OPENED));
+        $history->add($this->historyItem('psp1', EventCodes::AUTHORISATION));
+        $history->add($this->historyItem('psp2', EventCodes::CAPTURE));
+        $history->add($this->historyItem('psp3', EventCodes::REFUND));
+        $history->add($this->historyItem('psp3', EventCodes::REFUND_FAILED));
+        $this->transactionHistoryService->setTransactionHistory($history);
+
+        // Act
+        $this->refundHandler->handle('reference', Amount::fromInt(1, Currency::getDefault()));
+
+        // Assert
+        $item = $this->transactionHistoryService->getTransactionHistory('reference')->collection()->last();
+
+        self::assertEquals(ShopEvents::REFUND_REQUEST, $item->getEventCode());
+        self::assertEquals('psp1', $item->getAuthorizationPspReference());
+        self::assertEquals(true, $item->getStatus());
+        self::assertEquals(Amount::fromInt(1, Currency::getDefault()), $item->getAmount());
+    }
+
+    /**
+     * @param string $pspReference
+     * @param string $eventCode
+     *
+     * @return HistoryItem
+     */
+    private function historyItem(string $pspReference, string $eventCode): HistoryItem
+    {
+        return new HistoryItem(
+            $pspReference,
+            'reference',
+            $eventCode,
+            PaymentStates::STATE_PAID,
+            'date1',
+            true,
+            Amount::fromInt(1, Currency::getDefault()),
+            'mc',
+            0,
+            false,
+            'psp1',
+            CaptureType::manual()
+        );
+    }
+
+    /**
      * @throws InvalidMerchantReferenceException
      */
     private function mockTransactionHistory(): TransactionHistory

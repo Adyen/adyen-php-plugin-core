@@ -10,6 +10,7 @@ use Adyen\Core\BusinessLogic\Domain\Connection\Repositories\ConnectionSettingsRe
 use Adyen\Core\BusinessLogic\Domain\Connection\Services\ConnectionService;
 use Adyen\Core\BusinessLogic\Domain\GeneralSettings\Models\CaptureType;
 use Adyen\Core\BusinessLogic\Domain\Integration\Store\StoreService;
+use Adyen\Core\BusinessLogic\Domain\Refund\Models\RefundRequest;
 use Adyen\Core\BusinessLogic\Domain\Refund\Proxies\RefundProxy;
 use Adyen\Core\BusinessLogic\Domain\ShopNotifications\Models\ShopEvents;
 use Adyen\Core\BusinessLogic\Domain\ShopNotifications\Services\ShopNotificationService;
@@ -50,6 +51,11 @@ class CancelHandlerTest extends BaseTestCase
     private $proxy;
 
     /**
+     * @var MockRefundProxy
+     */
+    private $refundProxy;
+
+    /**
      * @var ConnectionService
      */
     private $connectionService;
@@ -69,10 +75,11 @@ class CancelHandlerTest extends BaseTestCase
     {
         parent::setUp();
 
+        $this->refundProxy = new MockRefundProxy();
         TestServiceRegister::registerService(
             RefundProxy::class,
             function () {
-                return new MockRefundProxy();
+                return $this->refundProxy;
             }
         );
 
@@ -201,6 +208,182 @@ class CancelHandlerTest extends BaseTestCase
         self::assertEquals(true, $item->getStatus());
         self::assertEquals(PaymentStates::STATE_PAID, $item->getPaymentState());
         self::assertEquals(0, $item->getRiskScore());
+    }
+
+    /**
+     * @dataProvider refundedAmountsProvider
+     *
+     * @param string $isoCode
+     * @param array $modifications
+     * @param array $expectedRefunds
+     *
+     * @return void
+     *
+     * @throws InvalidMerchantReferenceException
+     */
+    public function testCancelRefundsOnlyWhatIsLeft(string $isoCode, array $modifications, array $expectedRefunds): void
+    {
+        // Arrange
+        $currency = Currency::fromIsoCode($isoCode);
+        $history = $this->orderHistory($currency);
+        $history->add($this->historyItem('psp1', EventCodes::AUTHORISATION, Amount::fromInt(10000, $currency)));
+        foreach ($modifications as list($pspReference, $eventCode, $value)) {
+            $history->add($this->historyItem($pspReference, $eventCode, Amount::fromInt($value, $currency)));
+        }
+        $this->transactionHistoryService->setTransactionHistory($history);
+
+        // Act
+        $this->cancelHandler->handle('reference');
+
+        // Assert
+        self::assertEquals($expectedRefunds, $this->requestedRefunds());
+    }
+
+    /**
+     * @return array
+     */
+    public function refundedAmountsProvider(): array
+    {
+        $capture = ['capture1', EventCodes::CAPTURE, 10000];
+        $partialRefund = ['refund1', EventCodes::REFUND, 4000];
+
+        return [
+            'not captured' => ['EUR', [], []],
+            'not refunded' => ['EUR', [$capture], [['psp1', 10000, 'EUR']]],
+            'partly refunded' => ['EUR', [$capture, $partialRefund], [['psp1', 6000, 'EUR']]],
+            'partly refunded, no minor units' => ['JPY', [$capture, $partialRefund], [['psp1', 6000, 'JPY']]],
+            'partly refunded, three minor units' => ['KWD', [$capture, $partialRefund], [['psp1', 6000, 'KWD']]],
+            'fully refunded' => ['EUR', [$capture, $partialRefund, ['refund2', EventCodes::REFUND, 6000]], []],
+            'full refund failed' => [
+                'EUR',
+                [$capture, ['refund1', EventCodes::REFUND, 10000], ['refund1', EventCodes::REFUND_FAILED, 10000]],
+                [['psp1', 10000, 'EUR']]
+            ],
+            'second refund failed' => [
+                'EUR',
+                [
+                    $capture,
+                    $partialRefund,
+                    ['refund2', EventCodes::REFUND, 6000],
+                    ['refund2', EventCodes::REFUND_FAILED, 6000]
+                ],
+                [['psp1', 6000, 'EUR']]
+            ],
+            'captured part refunded' => [
+                'EUR',
+                [['capture1', EventCodes::CAPTURE, 4000], $partialRefund],
+                []
+            ],
+            'refund requested, no webhook yet' => [
+                'EUR',
+                [$capture, ['refund1_psp1', ShopEvents::REFUND_REQUEST, 4000]],
+                [['psp1', 10000, 'EUR']]
+            ],
+        ];
+    }
+
+    /**
+     * @return void
+     *
+     * @throws InvalidMerchantReferenceException
+     */
+    public function testCancelRefundsEachPayment(): void
+    {
+        // Arrange
+        $currency = Currency::getDefault();
+        $history = $this->orderHistory($currency);
+        $history->add($this->historyItem('psp1', EventCodes::AUTHORISATION, Amount::fromInt(10000, $currency)));
+        $history->add($this->historyItem('capture1', EventCodes::CAPTURE, Amount::fromInt(10000, $currency)));
+        $history->add($this->historyItem('psp2', EventCodes::AUTHORISATION, Amount::fromInt(5000, $currency), 'psp2'));
+        $history->add($this->historyItem('capture2', EventCodes::CAPTURE, Amount::fromInt(5000, $currency), 'psp2'));
+        $history->add($this->historyItem('refund1', EventCodes::REFUND, Amount::fromInt(4000, $currency)));
+        $this->transactionHistoryService->setTransactionHistory($history);
+
+        // Act
+        $this->cancelHandler->handle('reference');
+
+        // Assert
+        self::assertEquals([['psp1', 6000, 'EUR'], ['psp2', 5000, 'EUR']], $this->requestedRefunds());
+    }
+
+    /**
+     * @return void
+     *
+     * @throws InvalidMerchantReferenceException
+     */
+    public function testCancelWhenHistoryHasDefaultCurrency(): void
+    {
+        // Arrange
+        $currency = Currency::fromIsoCode('USD');
+        $history = $this->orderHistory(Currency::getDefault());
+        $history->add($this->historyItem('psp1', EventCodes::AUTHORISATION, Amount::fromInt(10000, $currency)));
+        $history->add($this->historyItem('capture1', EventCodes::CAPTURE, Amount::fromInt(10000, $currency)));
+        $this->transactionHistoryService->setTransactionHistory($history);
+
+        // Act
+        $this->cancelHandler->handle('reference');
+
+        // Assert
+        self::assertEquals([['psp1', 10000, 'USD']], $this->requestedRefunds());
+    }
+
+    /**
+     * @return array
+     */
+    private function requestedRefunds(): array
+    {
+        return array_map(static function (RefundRequest $request) {
+            return [
+                $request->getPspReference(),
+                $request->getAmount()->getValue(),
+                $request->getAmount()->getCurrency()->getIsoCode()
+            ];
+        }, $this->refundProxy->getRequests());
+    }
+
+    /**
+     * @param Currency $currency
+     *
+     * @return TransactionHistory
+     *
+     * @throws InvalidMerchantReferenceException
+     */
+    private function orderHistory(Currency $currency): TransactionHistory
+    {
+        $history = new TransactionHistory('reference', CaptureType::manual(), 0, $currency);
+        $history->setOrderPspReference('orderPsp');
+
+        return $history;
+    }
+
+    /**
+     * @param string $pspReference
+     * @param string $eventCode
+     * @param Amount $amount
+     * @param string $authorizationPspReference
+     *
+     * @return HistoryItem
+     */
+    private function historyItem(
+        string $pspReference,
+        string $eventCode,
+        Amount $amount,
+        string $authorizationPspReference = 'psp1'
+    ): HistoryItem {
+        return new HistoryItem(
+            $pspReference,
+            'reference',
+            $eventCode,
+            PaymentStates::STATE_PAID,
+            'date1',
+            true,
+            $amount,
+            'mc',
+            0,
+            false,
+            $authorizationPspReference,
+            CaptureType::manual()
+        );
     }
 
     /**

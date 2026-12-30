@@ -114,7 +114,8 @@ class RefundHandler
 
                 $samePaymentItems = $transactionHistory->collection()->filterByOriginalReference($item->getPspReference());
 
-                $refundedAmount = $samePaymentItems->filterByEventCode(EventCodes::REFUND)->getAmount($transactionHistory->getCurrency());
+                $refundedAmount = $samePaymentItems->filterOutFailedModifications()->filterByEventCode(EventCodes::REFUND)
+                    ->getAmount($transactionHistory->getCurrency());
                 $captureAmount = $this->transactionDetailsService->getCapturedAmount($transactionHistory, $samePaymentItems);
                 $cancelledAmount = $samePaymentItems->filterByEventCode(EventCodes::CANCELLATION)->getAmount($transactionHistory->getCurrency());
                 $refund = $this->transactionDetailsService->isRefundSupported($item->getPaymentMethod(), $refundedAmount, $captureAmount,

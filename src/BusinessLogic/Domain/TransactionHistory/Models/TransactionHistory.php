@@ -145,7 +145,7 @@ class TransactionHistory
     public function add(HistoryItem $item): void
     {
         if (!in_array($item->getEventCode(), [EventCodes::ORDER_CLOSED, 'PAYMENT_REQUESTED'], true) &&
-            !$this->historyItemCollection->filterByPspReference($item->getPspReference())->isEmpty()) {
+            $this->isAlreadyAdded($item)) {
             return;
         }
 
@@ -195,9 +195,8 @@ class TransactionHistory
      */
     public function getTotalAmountForEventCode(string $eventCode): Amount
     {
-        return $this->historyItemCollection->filterByEventCode($eventCode)->filterByStatus(true)->getTotalAmount(
-            $this->currency
-        );
+        return $this->historyItemCollection->filterOutFailedModifications()->filterByEventCode($eventCode)
+            ->filterByStatus(true)->getTotalAmount($this->currency);
     }
 
     /**
@@ -247,7 +246,8 @@ class TransactionHistory
             return $authorisationAmount->minus($capturedAmount);
         }
 
-        $capturedAfterAdjustmentElements = $this->collection()->trimFromHistoryItem($authorisationAdjustmentItem);
+        $capturedAfterAdjustmentElements = $this->collection()->filterOutFailedModifications()
+            ->trimFromHistoryItem($authorisationAdjustmentItem);
         $capturedAfterAdjustmentAmount = $capturedAfterAdjustmentElements->filterByEventCode('CAPTURE')->filterByStatus(true)->getTotalAmount($this->currency);
 
         return $authorisationAdjustmentItem->getAmount()->minus($capturedAfterAdjustmentAmount);
@@ -488,5 +488,24 @@ class TransactionHistory
             ->filterAllByStatus(true)
             ->filterAllByEventCode('AUTHORISATION')
             ->last();
+    }
+
+    /**
+     * REFUND_FAILED and CAPTURE_FAILED have the same PSP reference as the REFUND or CAPTURE that failed,
+     * so for them the event code is compared as well.
+     *
+     * @param HistoryItem $item
+     *
+     * @return bool
+     */
+    private function isAlreadyAdded(HistoryItem $item): bool
+    {
+        $addedItems = $this->historyItemCollection->filterByPspReference($item->getPspReference());
+
+        if (in_array($item->getEventCode(), [EventCodes::REFUND_FAILED, EventCodes::CAPTURE_FAILED], true)) {
+            $addedItems = $addedItems->filterByEventCode($item->getEventCode());
+        }
+
+        return !$addedItems->isEmpty();
     }
 }

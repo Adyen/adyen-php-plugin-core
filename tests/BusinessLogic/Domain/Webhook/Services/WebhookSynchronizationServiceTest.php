@@ -187,6 +187,46 @@ class WebhookSynchronizationServiceTest extends BaseTestCase
     /**
      * @throws Exception
      */
+    public function testSyncNotNeededRefundFailedReceivedTwice(): void
+    {
+        // arrange
+        $this->transactionHistoryRepository->setTransactionHistory(new TransactionHistory(
+            'merchantRef',
+            CaptureType::immediate(),
+            0,
+            Currency::getDefault(),
+            AuthorizationType::finalAuthorization(),
+            $this->transactionHistory()->collection()->getAll()
+        ));
+        $this->webhook = new Webhook(
+            Amount::fromInt(1, Currency::getDefault()),
+            EventCodes::REFUND_FAILED,
+            'date',
+            '',
+            '',
+            'merchantRef',
+            'refundPsp',
+            '',
+            '',
+            true,
+            'originalPsp',
+            0,
+            false,
+            []
+        );
+        StoreContext::doWithStore('1', [$this->service, 'synchronizeChanges'], [$this->refundWebhook()]);
+        StoreContext::doWithStore('1', [$this->service, 'synchronizeChanges'], [$this->webhook]);
+        // act
+        $refund = StoreContext::doWithStore('1', [$this->service, 'isSynchronizationNeeded'], [$this->refundWebhook()]);
+        $refundFailed = StoreContext::doWithStore('1', [$this->service, 'isSynchronizationNeeded'], [$this->webhook]);
+        // assert
+        self::assertFalse($refund);
+        self::assertFalse($refundFailed);
+    }
+
+    /**
+     * @throws Exception
+     */
     public function testSyncNotNeededIsTestWebhook(): void
     {
         // arrange
